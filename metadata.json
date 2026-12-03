@@ -1,0 +1,6 @@
+{
+  "name": "Aegis Siege: Orbital Command",
+  "description": "Tactical sci-fi siege war game with fixed-terrain river chokepoints, destructible obstacles, customizable base defenses, online & friend PvP lobbies, and battle replays.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

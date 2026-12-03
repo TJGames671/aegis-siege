@@ -1,0 +1,322 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'photoURL', 'commanderTag',
+          'gold', 'resources', 'wins', 'losses', 'rating',
+          'unlockedUnits', 'unitLevels', 'defenses', 'dailyMissions',
+          'lastMissionReset', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'commanderTag',
+          'gold', 'resources', 'wins', 'losses', 'rating',
+          'unlockedUnits', 'unitLevels', 'defenses', 'dailyMissions',
+          'lastMissionReset', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.photoURL is string && data.photoURL.size() <= 512
+        && data.commanderTag is string && data.commanderTag.size() >= 4 && data.commanderTag.size() <= 24 && data.commanderTag.matches('^[A-Z0-9_\\-#]+$')
+        && data.gold is int && data.gold >= 0 && data.gold <= 10000000
+        && data.resources is int && data.resources >= 0 && data.resources <= 10000000
+        && data.wins is int && data.wins >= 0 && data.wins <= 1000000
+        && data.losses is int && data.losses >= 0 && data.losses <= 1000000
+        && data.rating is int && data.rating >= 0 && data.rating <= 100000
+        && data.unlockedUnits is list && data.unlockedUnits.size() >= 1 && data.unlockedUnits.size() <= 12 && data.unlockedUnits[0] is string
+        && data.unitLevels is map && data.unitLevels.size() <= 12
+        && data.defenses is list && data.defenses.size() <= 12 && (data.defenses.size() == 0 || data.defenses[0] is map)
+        && data.dailyMissions is list && data.dailyMissions.size() <= 8 && (data.dailyMissions.size() == 0 || data.dailyMissions[0] is map)
+        && data.lastMissionReset is string && data.lastMissionReset.size() == 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'photoURL', 'commanderTag',
+          'wins', 'losses', 'rating', 'defensePower', 'defenses', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoURL', 'commanderTag',
+          'wins', 'losses', 'rating', 'defensePower', 'defenses', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64
+        && data.photoURL is string && data.photoURL.size() <= 512
+        && data.commanderTag is string && data.commanderTag.size() >= 4 && data.commanderTag.size() <= 24 && data.commanderTag.matches('^[A-Z0-9_\\-#]+$')
+        && data.wins is int && data.wins >= 0 && data.wins <= 1000000
+        && data.losses is int && data.losses >= 0 && data.losses <= 1000000
+        && data.rating is int && data.rating >= 0 && data.rating <= 100000
+        && data.defensePower is int && data.defensePower >= 0 && data.defensePower <= 1000000
+        && data.defenses is list && data.defenses.size() <= 12 && (data.defenses.size() == 0 || data.defenses[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriendRequest(data) {
+      return data.keys().hasAll([
+          'fromUid', 'toUid', 'fromName', 'fromTag', 'toName', 'toTag',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fromUid', 'toUid', 'fromName', 'fromTag', 'toName', 'toTag',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.fromUid)
+        && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 64
+        && data.fromTag is string && data.fromTag.size() >= 4 && data.fromTag.size() <= 24
+        && data.toName is string && data.toName.size() >= 1 && data.toName.size() <= 64
+        && data.toTag is string && data.toTag.size() >= 4 && data.toTag.size() <= 24
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'participantUids', 'mode', 'attackerUid', 'attackerName',
+          'defenderUid', 'defenderName', 'winner', 'kills', 'unitsLost',
+          'timeElapsedSec', 'goldEarned', 'resourcesEarned', 'replaySeed',
+          'defenderLayout', 'events', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'participantUids', 'mode', 'attackerUid', 'attackerName',
+          'defenderUid', 'defenderName', 'winner', 'kills', 'unitsLost',
+          'timeElapsedSec', 'goldEarned', 'resourcesEarned', 'replaySeed',
+          'defenderLayout', 'attackerLayout', 'isMutualAttack', 'events', 'createdAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 2 && data.participantUids[0] is string
+        && request.auth.uid in data.participantUids
+        && data.mode in ['bot', 'pvp_online', 'pvp_private']
+        && data.attackerUid is string && data.attackerUid.size() >= 1 && data.attackerUid.size() <= 128
+        && data.attackerName is string && data.attackerName.size() >= 1 && data.attackerName.size() <= 64
+        && data.defenderUid is string && data.defenderUid.size() >= 1 && data.defenderUid.size() <= 128
+        && data.defenderName is string && data.defenderName.size() >= 1 && data.defenderName.size() <= 64
+        && data.winner in ['attacker', 'defender']
+        && data.kills is int && data.kills >= 0 && data.kills <= 10000
+        && data.unitsLost is int && data.unitsLost >= 0 && data.unitsLost <= 10000
+        && data.timeElapsedSec is number && data.timeElapsedSec >= 0 && data.timeElapsedSec <= 610
+        && data.goldEarned is int && data.goldEarned >= 0 && data.goldEarned <= 100000
+        && data.resourcesEarned is int && data.resourcesEarned >= 0 && data.resourcesEarned <= 100000
+        && data.replaySeed is int && data.replaySeed >= 0
+        && data.defenderLayout is list && data.defenderLayout.size() <= 12 && (data.defenderLayout.size() == 0 || data.defenderLayout[0] is map)
+        && (!('attackerLayout' in data) || (data.attackerLayout is list && data.attackerLayout.size() <= 12 && (data.attackerLayout.size() == 0 || data.attackerLayout[0] is map)))
+        && (!('isMutualAttack' in data) || data.isMutualAttack is bool)
+        && data.events is list && data.events.size() <= 400 && (data.events.size() == 0 || data.events[0] is map)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLobby(data) {
+      return data.keys().hasAll([
+          'code', 'hostUid', 'hostName', 'hostTag', 'guestUid', 'guestName',
+          'hostRole', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'hostUid', 'hostName', 'hostTag', 'guestUid', 'guestName',
+          'hostRole', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string && data.code.size() >= 6 && data.code.size() <= 12 && data.code.matches('^[A-Z0-9]+$')
+        && isValidId(data.hostUid)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 64
+        && data.hostTag is string && data.hostTag.size() >= 4 && data.hostTag.size() <= 24
+        && data.guestUid is string && data.guestUid.size() <= 128
+        && data.guestName is string && data.guestName.size() <= 64
+        && data.hostRole in ['attacker', 'defender']
+        && data.status in ['waiting', 'ready', 'in_progress', 'finished']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // /users/{userId} - Strictly Owner Isolated (Contains email PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'gold', 'resources', 'wins', 'losses',
+          'rating', 'unlockedUnits', 'unitLevels', 'defenses', 'dailyMissions',
+          'lastMissionReset', 'updatedAt'
+        ]);
+    }
+
+    // /leaderboard/{userId} - Public PII-free Commander Profiles & Defense Layouts
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && request.query.limit is int && request.query.limit > 0 && request.query.limit <= 200;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'wins', 'losses', 'rating',
+          'defensePower', 'defenses', 'updatedAt'
+        ]);
+    }
+
+    // /friendRequests/{requestId} - Friend Requests & Active Friendships
+    match /friendRequests/{requestId} {
+      allow get: if isSignedIn()
+        && isValidId(requestId)
+        && (resource == null || existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(requestId)
+        && isValidFriendRequest(incoming())
+        && incoming().fromUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(requestId)
+        && isValidFriendRequest(incoming())
+        && existing().status == 'pending'
+        && existing().toUid == request.auth.uid
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid
+        && incoming().fromName == existing().fromName
+        && incoming().fromTag == existing().fromTag
+        && incoming().toName == existing().toName
+        && incoming().toTag == existing().toTag
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().status in ['accepted', 'declined']
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isVerified()
+        && isValidId(requestId)
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+    }
+
+    // /matches/{matchId} - Match History & Replay Logs
+    match /matches/{matchId} {
+      allow get: if isSignedIn()
+        && isValidId(matchId)
+        && request.auth.uid in existing().participantUids;
+      allow list: if isSignedIn()
+        && request.auth.uid in existing().participantUids;
+      allow create: if isVerified()
+        && isValidId(matchId)
+        && isValidMatchRecord(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow delete: if isVerified()
+        && isValidId(matchId)
+        && existing().ownerUid == request.auth.uid;
+    }
+
+    // /lobbies/{lobbyCode} - Private PvP Lobbies
+    match /lobbies/{lobbyCode} {
+      allow get: if isSignedIn() && isValidId(lobbyCode);
+      allow list: if isSignedIn()
+        && (existing().hostUid == request.auth.uid || existing().guestUid == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(lobbyCode)
+        && isValidLobby(incoming())
+        && incoming().code == lobbyCode
+        && incoming().hostUid == request.auth.uid
+        && incoming().guestUid == ''
+        && incoming().status == 'waiting'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(lobbyCode)
+        && isValidLobby(incoming())
+        && existing().status != 'finished'
+        && incoming().code == existing().code
+        && incoming().hostUid == existing().hostUid
+        && incoming().hostName == existing().hostName
+        && incoming().hostTag == existing().hostTag
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Guest joins waiting lobby
+          (existing().status == 'waiting'
+            && existing().guestUid == ''
+            && incoming().guestUid == request.auth.uid
+            && request.auth.uid != existing().hostUid
+            && incoming().status == 'ready'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['guestUid', 'guestName', 'status', 'updatedAt']))
+          ||
+          // Action 2: Host starts or swaps role or closes lobby
+          (existing().hostUid == request.auth.uid
+            && incoming().guestUid == existing().guestUid
+            && incoming().guestName == existing().guestName
+            && incoming().diff(existing()).affectedKeys().hasOnly(['hostRole', 'status', 'updatedAt']))
+          ||
+          // Action 3: Guest leaves waiting/ready lobby
+          (existing().guestUid == request.auth.uid
+            && incoming().status == 'waiting'
+            && incoming().guestUid == ''
+            && incoming().guestName == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly(['guestUid', 'guestName', 'status', 'updatedAt']))
+          ||
+          // Action 4: Guest marks match finished
+          (existing().guestUid == request.auth.uid
+            && incoming().status == 'finished'
+            && incoming().guestUid == existing().guestUid
+            && incoming().guestName == existing().guestName
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isVerified()
+        && isValidId(lobbyCode)
+        && existing().hostUid == request.auth.uid;
+    }
+  }
+}

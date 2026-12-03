@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player profile, currency, unit upgrades, base defenses, and daily missions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "commanderTag": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9_\\-#]+$" },
+        "gold": { "type": "integer" },
+        "resources": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "rating": { "type": "integer" },
+        "unlockedUnits": { "type": "array" },
+        "unitLevels": { "type": "object" },
+        "defenses": { "type": "array" },
+        "dailyMissions": { "type": "array" },
+        "lastMissionReset": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "commanderTag",
+        "gold",
+        "resources",
+        "wins",
+        "losses",
+        "rating",
+        "unlockedUnits",
+        "unitLevels",
+        "defenses",
+        "dailyMissions",
+        "lastMissionReset",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public commander stats and base defensive layout (PII-free) for leaderboard, friend lookup, and PvP raids.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "commanderTag": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9_\\-#]+$" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "rating": { "type": "integer" },
+        "defensePower": { "type": "integer" },
+        "defenses": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoURL",
+        "commanderTag",
+        "wins",
+        "losses",
+        "rating",
+        "defensePower",
+        "defenses",
+        "updatedAt"
+      ]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Friend request and active friendship state between two commanders.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "fromTag": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "toName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "toTag": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fromUid",
+        "toUid",
+        "fromName",
+        "fromTag",
+        "toName",
+        "toTag",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Completed battle summary and deterministic replay event log.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantUids": { "type": "array" },
+        "mode": { "type": "string", "enum": ["bot", "pvp_online", "pvp_private"] },
+        "attackerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "attackerName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "defenderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "defenderName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "winner": { "type": "string", "enum": ["attacker", "defender"] },
+        "kills": { "type": "integer" },
+        "unitsLost": { "type": "integer" },
+        "timeElapsedSec": { "type": "number" },
+        "goldEarned": { "type": "integer" },
+        "resourcesEarned": { "type": "integer" },
+        "replaySeed": { "type": "integer" },
+        "defenderLayout": { "type": "array" },
+        "attackerLayout": { "type": "array" },
+        "isMutualAttack": { "type": "boolean" },
+        "events": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "participantUids",
+        "mode",
+        "attackerUid",
+        "attackerName",
+        "defenderUid",
+        "defenderName",
+        "winner",
+        "kills",
+        "unitsLost",
+        "timeElapsedSec",
+        "goldEarned",
+        "resourcesEarned",
+        "replaySeed",
+        "defenderLayout",
+        "events",
+        "createdAt"
+      ]
+    },
+    "PrivateLobby": {
+      "title": "PrivateLobby",
+      "description": "Private PvP match lobby room for inviting friends.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "hostTag": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "guestUid": { "type": "string", "maxLength": 128 },
+        "guestName": { "type": "string", "maxLength": 64 },
+        "hostRole": { "type": "string", "enum": ["attacker", "defender"] },
+        "status": { "type": "string", "enum": ["waiting", "ready", "in_progress", "finished"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code",
+        "hostUid",
+        "hostName",
+        "hostTag",
+        "guestUid",
+        "guestName",
+        "hostRole",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player progression and profile document."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public PII-free commander leaderboard and base defense layout."
+    },
+    "/friendRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend requests and confirmed friendships."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Completed battle reports and replay logs."
+    },
+    "/lobbies/{lobbyCode}": {
+      "schema": { "$ref": "#/entities/PrivateLobby" },
+      "description": "Private friend PvP match lobbies."
+    }
+  }
+}

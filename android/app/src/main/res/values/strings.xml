@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Aegis Siege</string>
+    <string name="title_activity_main">Aegis Siege</string>
+    <string name="package_name">com.aegissiege.app</string>
+    <string name="custom_url_scheme">com.aegissiege.app</string>
+</resources>
